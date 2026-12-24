@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: Recordings per library. 10 is a trial; leave empty for everything.
+        description: Recordings per library. 10 is a trial; type all for everything.
         default: '10'
       only:
         description: Libraries, for example "fsl" or "vsco,vcsl". Empty means all.
@@ -47,7 +47,9 @@ jobs:
         env:
           LIMIT: ${{ inputs.limit }}
           ONLY: ${{ inputs.only }}
-        run: node run.mjs ${LIMIT:+--limit "$LIMIT"} ${ONLY:+--only "$ONLY"}
+        run: |
+          if [ "$LIMIT" = all ]; then LIMIT=; fi
+          node run.mjs ${LIMIT:+--limit "$LIMIT"} ${ONLY:+--only "$ONLY"}
       - uses: actions/cache/save@v4
         if: always()
         with:
