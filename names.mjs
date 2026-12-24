@@ -159,7 +159,8 @@ const WORDS = [
   [/center|normal/, ''], [/edge|offcenter/, 'edge'], [/rim ?shot/, 'rim shot'], [/x-?stick|cross ?stick|side ?stick/, 'cross stick'], [/flam/, 'flam'], [/half ?open/, 'half open'], [/half|34/, 'half open'], [/\bopen\b/, 'open'], [/closed|close\b/, 'closed'], [/splash/, 'splash'], [/sizzle/, 'sizzle'], [/snoff|snareoff/, 'snare off'],
 ];
 /** For libraries whose file names are words: "bellycenter_l" reads "Bellycenter left". */
-export const nameFromFile = (style) => title(style.replace(/\b(sr|sl|rl|lp|vl|rr)\d+\b|\b(dyn|rel)\b/gi, ' ').replace(/\bl(?=\d?\b)/i, 'left ').replace(/\br(?=\d?\b)/i, 'right ').replace(/\bcnd\b/i, '').replace(/\s+/g, ' ').trim());
+// The cajon's codes, read against its maker's description: five places to hit, two side hits, two with the snare off.
+export const nameFromFile = (style) => title(style.replace(/\bsl([1-5])\b/i, 'hit $1').replace(/\bsl([67])\b/i, (m, n) => `side hit ${n - 5}`).replace(/\bsr([12])\b/i, 'snare off $1').replace(/\b(vl|rr)\d+\b|\bdyn\b/gi, ' ').replace(/\bl(?=\d?\b)/i, 'left ').replace(/\br(?=\d?\b)/i, 'right ').replace(/\s+/g, ' ').trim());
 const PIECES = { hh: 'Hi-hat', ltom: 'Low tom', htom: 'High tom', flatride: 'Flat ride', snareoff: 'Snare', bongoh: 'High bongo', bongol: 'Low bongo' };
 const MIC_WORDS = { oh: 'above', overhead: 'above', room: 'room', far: 'far', near: 'near', close: 'close', kickmic: 'kick', snaremic: 'snare', outrigger: 'side' };
 /** The instrument is the first folder that is not a shelf label; the way of playing comes from the rest. */

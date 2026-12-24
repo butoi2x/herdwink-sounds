@@ -29,7 +29,7 @@ export function inside(root, path) {
 export async function githubList(lib) {
   const tree = await (await get(`${lib.api ?? 'https://api.github.com'}/repos/${lib.repo}/git/trees/${lib.commit}?recursive=1`)).json();
   if (tree.truncated) throw new Error(`${lib.id}: the file list is not complete`);
-  return tree.tree.filter((t) => t.type === 'blob' && /\.(wav|flac|aiff?)$/i.test(t.path) && t.path.startsWith(lib.root ?? '')).map((t) => ({ path: t.path, bytes: t.size, sha: t.sha }));
+  return tree.tree.filter((t) => t.type === 'blob' && /\.(wav|flac|aiff?)$/i.test(t.path) && t.path.startsWith(lib.root ?? '') && !(lib.skip && new RegExp(lib.skip).test(t.path))).map((t) => ({ path: t.path, bytes: t.size, sha: t.sha }));
 }
 async function gitSha(file) {
   const h = createHash('sha1').update(`blob ${statSync(file).size}\0`);
