@@ -13,6 +13,10 @@ on:
         description: Put the result online
         type: boolean
         default: false
+      files:
+        description: Keep the finished library as a download for one day
+        type: boolean
+        default: false
       replace:
         description: Allow the new library to be smaller than the one online
         type: boolean
@@ -55,6 +59,15 @@ jobs:
         with:
           path: work
           key: sounds-${{ github.run_id }}-${{ github.run_attempt }}
+      # To publish from the owner's own computer, so no key has to be kept here.
+      - uses: actions/upload-artifact@v4
+        if: inputs.files
+        with:
+          name: library
+          path: out
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - name: Check it is not smaller than the one online
         if: inputs.publish
         env:
