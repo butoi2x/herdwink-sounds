@@ -20,6 +20,9 @@ export function readName(path) {
   // This piano numbers its keys; its own chart says 000 is note 21 and each step is two notes.
   const chart = /^Player_dyn(\d)_rr(\d)_(\d{3})$/.exec(base);
   if (chart) return { ...out, strength: Number(chart[1]), repeat: Number(chart[2]), note: 21 + 2 * Number(chart[3]) };
+  // "a2_mf_rr1": this guitar writes its notes in small letters. Only this exact shape, so "f2" elsewhere stays "forte, take 2".
+  const small = /^([a-g])([#b]?\d)_(pp|p|mp|mf|f|ff)_rr(\d)$/.exec(base);
+  if (small) return { ...out, note: noteNumber(small[1].toUpperCase() + small[2]), strength: DYNAMICS[small[3]], repeat: Number(small[4]) };
   let text = base;
   // "_50_100_": the range of playing strength this file is for.
   text = text.replace(/_(\d{1,3})_(\d{1,3})(?=_)/, (all, a, b) => {
@@ -155,6 +158,8 @@ const WORDS = [
   [/hard/, 'hard'], [/medium|\bmed\b/, 'medium'], [/soft/, 'soft'], [/quiet/, 'quiet'], [/loud/, 'loud'], [/slow/, 'slow'], [/fast/, 'fast'], [/short/, 'short'], [/\blow(er)?\b/, 'low'], [/\bhigh(er)?\b/, 'high'], [/pedal/, 'pedal'], [/legacy/, 'older'], [/gated/, 'gated'],
   [/center|normal/, ''], [/edge|offcenter/, 'edge'], [/rim ?shot/, 'rim shot'], [/x-?stick|cross ?stick|side ?stick/, 'cross stick'], [/flam/, 'flam'], [/half ?open/, 'half open'], [/half|34/, 'half open'], [/\bopen\b/, 'open'], [/closed|close\b/, 'closed'], [/splash/, 'splash'], [/sizzle/, 'sizzle'], [/snoff|snareoff/, 'snare off'],
 ];
+/** For libraries whose file names are words: "bellycenter_l" reads "Bellycenter left". */
+export const nameFromFile = (style) => title(style.replace(/\b(sr|sl|rl|lp|vl|rr)\d+\b|\b(dyn|rel)\b/gi, ' ').replace(/\bl(?=\d?\b)/i, 'left ').replace(/\br(?=\d?\b)/i, 'right ').replace(/\bcnd\b/i, '').replace(/\s+/g, ' ').trim());
 const PIECES = { hh: 'Hi-hat', ltom: 'Low tom', htom: 'High tom', flatride: 'Flat ride', snareoff: 'Snare', bongoh: 'High bongo', bongol: 'Low bongo' };
 const MIC_WORDS = { oh: 'above', overhead: 'above', room: 'room', far: 'far', near: 'near', close: 'close', kickmic: 'kick', snaremic: 'snare', outrigger: 'side' };
 /** The instrument is the first folder that is not a shelf label; the way of playing comes from the rest. */

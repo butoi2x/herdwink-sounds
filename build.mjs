@@ -1,7 +1,7 @@
 /** Turns the records of converted files into what the studio reads: one list, waveform blocks, instruments, and the source record. */
 import { copyFileSync, existsSync, linkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describeLoop, checkTempo, familyOf, groupFiles, groupName, hitCategory, idOf, isHeld, micRank, padFor, uniqueNames } from './names.mjs';
+import { describeLoop, checkTempo, familyOf, groupFiles, groupName, hitCategory, idOf, isHeld, micRank, nameFromFile, padFor, uniqueNames } from './names.mjs';
 import { checkNotes } from './pitch.mjs';
 import { RECIPE } from './audio.mjs';
 
@@ -44,7 +44,7 @@ export function build({ libraries, records, held, blocked, audio, out }) {
       if (/\brel(eases?)?\b/i.test(`${g.folder} ${g.style}`.replace(/[/_]/g, ' '))) continue;
       const files = g.files.map((f) => ({ ...f, note: f.note, r: by.get(f.path), heard: by.get(f.path).heard ?? null }));
       const { shift, agree } = checkNotes(files);
-      const name = groupName(g.folder, g.style, g.mic);
+      const name = lib.labels?.[g.folder] ?? groupName(g.folder, g.style, g.mic);
       if (!agree) {
         problems.push({ id: `${lib.id}/${idOf(g.key)}`, reason: 'the notes in the file names do not match what is heard', name, files: files.length });
         continue;
@@ -64,7 +64,7 @@ export function build({ libraries, records, held, blocked, audio, out }) {
       if (!layers.length) continue;
       const lows = layers.at(-1).notes.map((n) => n[0]);
       const middle = lows[lows.length >> 1];
-      instruments.push({ id: `${lib.id}/${idOf(`${g.folder.split('/').slice(-2).join(' ')} ${g.style} ${g.mic ?? ''}`)}`, name, category: familyOf(g.folder), description: `${lib.name}, ${files.length} recordings`, octave: Math.max(-2, Math.min(2, Math.round((middle - 60) / 12))), held: isHeld(`${g.folder} ${g.style}`) ? 1 : 0, drum: 0, data: { layers } });
+      instruments.push({ id: `${lib.id}/${idOf(`${g.folder.split('/').slice(-2).join(' ')} ${g.style} ${g.mic ?? ''}`)}`, name, category: lib.family ?? familyOf(g.folder), description: `${lib.name}, ${files.length} recordings`, octave: Math.max(-2, Math.min(2, Math.round((middle - 60) / 12))), held: isHeld(`${g.folder} ${g.style}`) ? 1 : 0, drum: 0, data: { layers } });
     }
     // Kits: one per microphone.
     const kits = new Map();
@@ -72,7 +72,9 @@ export function build({ libraries, records, held, blocked, audio, out }) {
       const loudest = strongest(h.files);
       const best = h.files.filter((f) => (f.strength ?? 0) === loudest).sort((a, b) => a.repeat - b.repeat)[0];
       const r = by.get(best.path);
-      const what = `${h.folder} ${h.style}`.replaceAll('/', ' ');
+      // Some file names are codes, so the library says what its folders hold.
+      const label = lib.labels?.[h.folder] ?? (lib.nameFromFile ? nameFromFile(h.style) : null);
+      const what = `${h.folder} ${lib.labels ? label : h.style}`.replaceAll('/', ' ');
       if (lib.kit) {
         const mic = h.folder.split('/')[1];
         const pads = padFor(h.style.replaceAll('_', ' '));
@@ -82,7 +84,12 @@ export function build({ libraries, records, held, blocked, audio, out }) {
           for (const p of pads) if (!kit.has(p)) kit.set(p, [p, p === 47 ? -300 : 0, r.file, r.peak]);
         }
       }
-      sounds.push({ r, id: r.id, name: groupName(h.folder, h.style, h.mic), pack: pack(lib.id, { name: lib.name, genre: lib.genre, about: lib.about, bpm: 0 }), category: hitCategory(what), tags: [...new Set(what.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3))].slice(0, 6), bpm: null, bars: null, key: null, loop: 0, rank: micRank(h.mic) });
+      sounds.push({ r, id: r.id, name: label || groupName(h.folder, h.style, h.mic), pack: pack(lib.id, { name: lib.name, genre: lib.genre, about: lib.about, bpm: 0 }), category: hitCategory(what), tags: [...new Set(what.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3))].slice(0, 6), bpm: null, bars: null, key: null, loop: 0, rank: micRank(h.mic) });
+    }
+    const set = Object.entries(lib.pads ?? {}).flatMap(([pad, path]) => (by.has(path) ? [[Number(pad), 0, by.get(path).file, by.get(path).peak]] : []));
+    if (set.length >= 5) {
+      const top = Math.max(...set.map((n) => n[3]));
+      instruments.push({ id: `${lib.id}/kit`, name: lib.kitName, category: 'Drums', description: lib.name, octave: 0, held: 0, drum: 1, data: { layers: [{ level: Math.min(4, 0.6 / top), notes: set.map((n) => n.slice(0, 3)) }] } });
     }
     for (const [mic, kit] of kits) {
       const list = [...kit.values()].sort((a, b) => a[0] - b[0]);
