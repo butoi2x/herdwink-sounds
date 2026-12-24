@@ -1,0 +1,10 @@
+[
+  { "id": "vsco", "name": "VSCO 2 Community Edition", "author": "Versilian Studios, with Simon Dalzell of Ivy Audio", "kind": "notes", "genre": "Orchestra", "about": "Orchestra recordings, public domain",
+    "repo": "sgossner/VSCO-2-CE", "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e" },
+  { "id": "vcsl", "name": "Versilian Community Sample Library", "author": "Versilian Studios and contributors", "kind": "notes", "genre": "World and orchestra", "about": "Instruments from all over the world, public domain",
+    "repo": "sgossner/VCSL", "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e" },
+  { "id": "virtuosity", "name": "Virtuosity Drums", "author": "Versilian Studios and contributors", "kind": "notes", "kit": true, "genre": "Drum kit", "about": "A real drum kit from several microphones, public domain",
+    "repo": "sfzinstruments/virtuosity_drums", "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc", "root": "Samples/" },
+  { "id": "fsl", "name": "Freesound Loop Dataset", "author": "Freesound users", "kind": "loops", "about": "Loops shared by the Freesound community, public domain",
+    "url": "https://zenodo.org/api/records/3967852/files/FSL10K.zip/content", "bytes": 8841802341, "pause": 10, "doi": "10.5281/zenodo.3967852", "approved": [] }
+]

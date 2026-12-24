@@ -1,0 +1,7 @@
+{
+  // Only files, no code. Publishing needs a key; see README.md.
+  "name": "herdwink-sounds",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./out", "html_handling": "none", "not_found_handling": "none" }
+}

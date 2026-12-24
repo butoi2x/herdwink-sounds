@@ -1,0 +1,1 @@
+{ "name": "herdwink-sounds", "private": true, "type": "module", "engines": { "node": ">=24" }, "scripts": { "start": "node run.mjs" }, "dependencies": { "pitchy": "4.1.0" }, "devDependencies": { "wrangler": "4.177.0" } }

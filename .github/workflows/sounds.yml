@@ -1,0 +1,67 @@
+# Starts only when the owner presses "Run workflow". Never for other people's changes.
+name: Build the sound library
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Recordings per library. 10 is a trial; leave empty for everything.
+        default: '10'
+      only:
+        description: Libraries, for example "fsl" or "vsco,vcsl". Empty means all.
+        default: ''
+      publish:
+        description: Put the result online
+        type: boolean
+        default: false
+      replace:
+        description: Allow the new library to be smaller than the one online
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: sounds
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: sounds # asks the owner to approve, and holds the key
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - uses: actions/cache/restore@v4
+        with:
+          path: work
+          key: sounds-${{ github.run_id }}
+          restore-keys: sounds-
+      # Other people's audio is opened here. No key is present in this step.
+      - name: Fetch, check and convert
+        timeout-minutes: 310 # leaves time to keep what is finished
+        env:
+          LIMIT: ${{ inputs.limit }}
+          ONLY: ${{ inputs.only }}
+        run: node run.mjs ${LIMIT:+--limit "$LIMIT"} ${ONLY:+--only "$ONLY"}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: work
+          key: sounds-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check it is not smaller than the one online
+        if: inputs.publish
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          REPLACE: ${{ inputs.replace }}
+        run: node guard.mjs
+      - name: Put online
+        if: inputs.publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy
